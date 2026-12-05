@@ -33,6 +33,7 @@ const Skills = () => {
         backend: t("skills.categories.backend"),
         databases: t("skills.categories.databases"),
         cloud: t("skills.categories.cloud"),
+        ai: t("skills.categories.ai"),
         devtools: t("skills.categories.devtools"),
         game: t("skills.categories.game"),
         design: t("skills.categories.design"),
@@ -52,11 +53,17 @@ const Skills = () => {
         })).filter(group => group.skills.length > 0),
         isEmpty: groups => groups.every(group => group.skills.length === 0),
     });
-    const categoryGroups = 'data' in resource.state ? resource.state.data.filter(group => group.skills.length > 0).map(group => ({
+    const visibleGroups = 'data' in resource.state ? resource.state.data.filter(group => group.skills.length > 0) : [];
+    const aiIndex = visibleGroups.findIndex(group => group.id === 'ai');
+    if (aiIndex >= 0 && visibleGroups.some(group => group.id === 'cloud')) {
+        const [aiGroup] = visibleGroups.splice(aiIndex, 1);
+        visibleGroups.splice(visibleGroups.findIndex(group => group.id === 'cloud') + 1, 0, aiGroup);
+    }
+    const categoryGroups = visibleGroups.map(group => ({
         ...group,
         title: categoryTitles[group.id] || group.title,
         sectionId: 'skills-' + encodeURIComponent(group.id),
-    })) : [];
+    }));
     const hashSection = categoryGroups.find(category => '#' + encodeURIComponent(category.sectionId) === hash)?.sectionId;
     const activeSection = scrolledSection ?? hashSection ?? categoryGroups[0]?.sectionId;
     const sectionKey = categoryGroups.map(category => category.sectionId).join(',');
