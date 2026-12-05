@@ -196,3 +196,27 @@ test('the active skills category follows the viewport after a scroll is interrup
   });
   await expect(page.locator('.skills-nav a[href$="#skills-cloud"]')).toHaveAttribute('aria-current', 'location');
 });
+
+
+test('AI skills are directly below Cloud & DevOps in the public layout and navigation', async ({ page }) => {
+  await page.route('**/api/skills', route => route.fulfill({ json: { ok: true, data: {
+    cloud: { order_flag: 5, skills: [{ name: 'Docker', order: 0 }] },
+    devtools: { order_flag: 6, skills: [{ name: 'VS Code', order: 0 }] },
+    ai: { order_flag: 99, skills: [
+      { name: 'Ollama', order: 0 },
+      { name: 'Model Context Protocol (MCP)', order: 1 },
+      { name: 'LiveKit', order: 2 },
+    ] },
+  } } }));
+  await page.goto('/skills');
+  const ai = page.locator('#skills-ai');
+  await expect(ai.getByRole('heading', { name: 'AI & LLM Development' })).toBeVisible();
+  await expect(page.locator('.skill-categories h2')).toHaveText(['Cloud & DevOps', 'AI & LLM Development', 'Development Tools']);
+  await expect(page.locator('.skills-nav a')).toHaveText(['Cloud & DevOps', 'AI & LLM Development', 'Development Tools']);
+  await expect(ai.getByRole('link', { name: 'LiveKit' })).toHaveAttribute('href', '/projects?tech=LiveKit');
+  await page.locator('.skills-nav').getByRole('link', { name: 'AI & LLM Development' }).click();
+  await expect(page).toHaveURL(/#skills-ai$/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.goto('/th/skills');
+  await expect(page.locator('.skill-categories h2')).toHaveText(['คลาวด์และ DevOps', 'การพัฒนา AI และ LLM', 'เครื่องมือสำหรับนักพัฒนา']);
+});
